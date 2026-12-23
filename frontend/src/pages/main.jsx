@@ -18,7 +18,7 @@ import {
 } from "react-icons/fa";
 import "./style.css";
 import SignIn from "./SignIn";
-
+import API from "./api/axios";
 function App() {
   const [page, setPage] = useState("home");
 
@@ -329,69 +329,49 @@ function EmployerDashboard({ setPage }) {
     fetchMyJobs();
   }, []);
 
-  const fetchMyJobs = async () => {
-    try {
-      setLoading(true);
-      const token = localStorage.getItem("token");
+ const fetchMyJobs = async () => {
+  try {
+    setLoading(true);
 
-      if (!token) {
-        setError("Please login first");
-        return;
-      }
+    const token = localStorage.getItem("token");
 
-      const response = await fetch("http://localhost:5000/api/jobs/my-jobs", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to fetch jobs");
-      }
-
-      setJobs(data.jobs || []);
-      setError("");
-    } catch (err) {
-      console.error(err);
-      setError(err.message);
-      setJobs([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDelete = async (jobId) => {
-    if (!window.confirm("Are you sure you want to delete this job?")) {
+    if (!token) {
+      setError("Please login first");
       return;
     }
 
-    try {
-      setDeleteLoading(jobId);
-      const token = localStorage.getItem("token");
+    const response = await API.get("/jobs/my-jobs");
 
-      const response = await fetch(
-        `http://localhost:5000/api/jobs/${jobId}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+    setJobs(response.data.jobs || []);
+    setError("");
+  } catch (err) {
+    console.error(err);
+    setError(err.response?.data?.message || "Failed to fetch jobs");
+    setJobs([]);
+  } finally {
+    setLoading(false);
+  }
+};
 
-      if (!response.ok) {
-        throw new Error("Failed to delete job");
-      }
+const handleDelete = async (jobId) => {
+  if (!window.confirm("Are you sure you want to delete this job?")) {
+    return;
+  }
 
-      setJobs(jobs.filter((job) => job._id !== jobId));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setDeleteLoading(null);
-    }
-  };
+  try {
+    setDeleteLoading(jobId);
+
+    await API.delete(`/jobs/${jobId}`);
+
+    setJobs((prevJobs) =>
+      prevJobs.filter((job) => job._id !== jobId)
+    );
+  } catch (err) {
+    setError(err.response?.data?.message || "Failed to delete job");
+  } finally {
+    setDeleteLoading(null);
+  }
+};
 
   if (loading) {
     return (
@@ -708,14 +688,7 @@ function PostJob({ setPage }) {
       setLoading(true);
       const token = localStorage.getItem("token");
 
-      const response = await fetch("http://localhost:5000/api/jobs", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(jobData),
-      });
+     await API.post("/jobs", jobData);
 
       const data = await response.json();
 

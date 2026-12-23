@@ -70,45 +70,30 @@ const Navbar = () => {
       // -------------------------------------------------------
       // EMPLOYER NOTIFICATIONS
       // -------------------------------------------------------
-      if (user?.role === "employer") {
-        const token = localStorage.getItem("token");
+      // EMPLOYER NOTIFICATIONS
+if (user?.role === "employer") {
+  const res = await API.get("/jobs/my-jobs");
 
-        const res = await fetch(
-          "http://localhost:5000/api/jobs/my-jobs",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+  const jobs = res.data.jobs || [];
 
-        if (!res.ok) {
-          setNotifications([]);
-          return;
-        }
+  const totalApps = jobs.reduce(
+    (sum, job) => sum + (job.applications || 0),
+    0
+  );
 
-        const data = await res.json();
-
-        const jobs = data.jobs || [];
-
-        const totalApps = jobs.reduce(
-          (sum, job) => sum + (job.applications || 0),
-          0
-        );
-
-        if (totalApps > 0) {
-          setNotifications([
-            {
-              id: "employer-applications",
-              message: `You have ${totalApps} application(s) across your job listings.`,
-              status: "info",
-              read: false,
-            },
-          ]);
-        } else {
-          setNotifications([]);
-        }
-      }
+  if (totalApps > 0) {
+    setNotifications([
+      {
+        id: "employer-applications",
+        message: `You have ${totalApps} application(s) across your job listings.`,
+        status: "info",
+        read: false,
+      },
+    ]);
+  } else {
+    setNotifications([]);
+  }
+}
     } catch (error) {
       console.error("Notification error:", error);
       setNotifications([]);

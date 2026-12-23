@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import API from "../api/axios";
 
 export default function PostJob() {
   const navigate = useNavigate();
@@ -103,35 +104,58 @@ export default function PostJob() {
       },
     };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    // Validation
+    if (!formData.title || !formData.company || !formData.description) {
+      setError("Title, company, and description are required");
+      return;
+    }
+
+    if (!formData.salary.min || !formData.salary.max) {
+      setError("Salary range is required");
+      return;
+    }
+
+    if (!formData.deadline) {
+      setError("Deadline is required");
+      return;
+    }
+
+    const jobData = {
+      ...formData,
+      responsibilities: formData.responsibilities.filter((r) => r.trim()),
+      requirements: formData.requirements.filter((r) => r.trim()),
+      skills: formData.skills.split(",").map((s) => s.trim()).filter(Boolean),
+      salary: {
+        ...formData.salary,
+        min: Number(formData.salary.min),
+        max: Number(formData.salary.max),
+      },
+    };
+
     try {
       setLoading(true);
-      const token = localStorage.getItem("token"); // Get auth token
 
-      const response = await fetch("http://localhost:5000/api/jobs", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(jobData),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to post job");
-      }
+      await API.post("/jobs", jobData);
 
       setSuccess(true);
+
       setTimeout(() => {
         navigate("/employer-dashboard");
       }, 2000);
+
     } catch (err) {
-      setError(err.message);
+      console.error("Post Job Error:", err);
+      setError(err.response?.data?.message || "Failed to post job");
+
     } finally {
       setLoading(false);
     }
-  };
+  }; 
+  
 
   // Success Screen
   if (success) {

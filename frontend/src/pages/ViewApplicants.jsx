@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import API from "../api/axios";
 
 export default function ViewApplicants() {
   const { jobId } = useParams();
@@ -15,48 +16,46 @@ export default function ViewApplicants() {
   }, [jobId]);
 
   const fetchApplicants = async () => {
-    try {
-      setLoading(true);
-      const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:5000/api/applications/job/${jobId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to fetch");
-      setApplicants(data.applications || []);
-      if (data.applications?.[0]?.job?.title) {
-        setJobTitle(data.applications[0].job.title);
-      }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  try {
+    setLoading(true);
 
-  const updateStatus = async (applicationId, status) => {
-    try {
-      setUpdatingId(applicationId);
-      const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:5000/api/applications/${applicationId}/status`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to update");
-      setApplicants(prev =>
-        prev.map(app => app._id === applicationId ? { ...app, status } : app)
-      );
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setUpdatingId(null);
+    const res = await API.get(`/applications/job/${jobId}`);
+
+    setApplicants(res.data.applications || []);
+
+    if (res.data.applications?.[0]?.job?.title) {
+      setJobTitle(res.data.applications[0].job.title);
     }
-  };
+
+    setError("");
+  } catch (err) {
+    console.error("Fetch Applicants Error:", err);
+    setError(err.response?.data?.message || "Failed to fetch applicants");
+  } finally {
+    setLoading(false);
+  }
+};
+
+const updateStatus = async (applicationId, status) => {
+  try {
+    setUpdatingId(applicationId);
+
+    await API.patch(`/applications/${applicationId}/status`, {
+      status,
+    });
+
+    setApplicants((prev) =>
+      prev.map((app) =>
+        app._id === applicationId ? { ...app, status } : app
+      )
+    );
+  } catch (err) {
+    console.error("Update Status Error:", err);
+    alert(err.response?.data?.message || "Failed to update status");
+  } finally {
+    setUpdatingId(null);
+  }
+};
 
   const statusBadge = (status) => {
     const colors = {
