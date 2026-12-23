@@ -104,38 +104,7 @@ export default function PostJob() {
       },
     };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-
-    // Validation
-    if (!formData.title || !formData.company || !formData.description) {
-      setError("Title, company, and description are required");
-      return;
-    }
-
-    if (!formData.salary.min || !formData.salary.max) {
-      setError("Salary range is required");
-      return;
-    }
-
-    if (!formData.deadline) {
-      setError("Deadline is required");
-      return;
-    }
-
-    const jobData = {
-      ...formData,
-      responsibilities: formData.responsibilities.filter((r) => r.trim()),
-      requirements: formData.requirements.filter((r) => r.trim()),
-      skills: formData.skills.split(",").map((s) => s.trim()).filter(Boolean),
-      salary: {
-        ...formData.salary,
-        min: Number(formData.salary.min),
-        max: Number(formData.salary.max),
-      },
-    };
-
+  
     try {
       setLoading(true);
 
@@ -156,7 +125,6 @@ export default function PostJob() {
     }
   }; 
   
-
   // Success Screen
   if (success) {
     return (
